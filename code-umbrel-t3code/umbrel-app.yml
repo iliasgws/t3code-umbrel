@@ -1,5 +1,5 @@
 manifestVersion: 1
-id: t3code
+id: code-umbrel-t3code
 storage:
   dataRoot: data
 category: developer
