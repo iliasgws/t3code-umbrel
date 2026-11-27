@@ -4,7 +4,7 @@ services:
       APP_HOST: t3code_server_1
       APP_PORT: 8080
   server:
-    image: ghcr.io/iliasgws/t3code:0.1.13-umbrel.2@sha256:538fd4fd2edbf8af70bf3ded22ba5cc7e8fa5f9f2df7a723247346884d631cd8
+    image: ghcr.io/iliasgws/t3code:0.1.13-umbrel.2@sha256:035131c9bdeadeb0f7bf9b8eedc17652248eb8ff8ebb23c4662a47ef778fbb67
     restart: on-failure
     init: true
     user: "1000:1000"
