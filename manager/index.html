@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>T3 Code</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #111113; color: #f5f5f5; }
+      body { max-width: 1120px; margin: auto; padding: 32px 20px 80px; }
+      h1 { font-size: 30px; margin: 0; } p, small { color: #a4a4aa; }
+      header, .actions, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 16px; margin: 24px 0; }
+      section { background: #1c1c1f; border: 1px solid #303035; border-radius: 14px; padding: 18px; }
+      h2 { font-size: 16px; margin: 0 0 12px; } button { border: 0; border-radius: 9px; padding: 9px 12px; background: #fff; color: #111; font-weight: 650; cursor: pointer; }
+      button.danger { background: #482024; color: #ffb4b9; } code, pre { font: 12px ui-monospace, monospace; background: #121214; border-radius: 8px; }
+      code { padding: 2px 5px; } pre { overflow: auto; padding: 12px; max-height: 300px; white-space: pre-wrap; }
+      ul { padding: 0; margin: 0; list-style: none; } li { border-top: 1px solid #303035; padding: 12px 0; } li:first-child { border-top: 0; }
+      .ok { color: #79d7a4; } .bad { color: #ff9c9c; } .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <header><div><h1>T3 Code</h1><p>Remote coding-agent server</p></div><button class="danger" onclick="post('/api/restart')">Restart server</button></header>
+    <div class="grid">
+      <section><h2>Server</h2><div id="server">Loading…</div></section>
+      <section><h2>Resources</h2><div id="resources">Loading…</div></section>
+      <section><h2>Connect a client</h2><p>Create a one-time native T3 Code pairing link.</p><button onclick="createPairing()">Create pairing link</button><pre id="pairing" class="hidden"></pre></section>
+      <section><h2>Agent accounts</h2><p>Pair a T3 Code client, then use Settings → Providers to install and sign in to Codex, Claude Code, OpenCode, or another upstream-supported agent.</p><p>T3 Code keeps provider configuration and credentials in this server’s persistent data.</p></section>
+    </div>
+    <div class="grid">
+      <section><h2>Authorized clients</h2><ul id="sessions"></ul></section>
+      <section><h2>Pairing links</h2><ul id="links"></ul></section>
+      <section><h2>T3 Connect devices</h2><ul id="devices"></ul></section>
+    </div>
+    <section><h2>Live server log</h2><pre id="logs">Loading…</pre></section>
+    <script>
+      const get = (url) => fetch(url, { cache: "no-store" }).then(async r => { const b = await r.json(); if (!r.ok) throw Error(b.error); return b; });
+      const post = (url) => fetch(url, { method: "POST" }).then(async r => { const b = await r.json(); if (!r.ok) throw Error(b.error); refresh(); return b; });
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+      const action = (label, path, danger = true) => `<button class="${danger ? "danger" : ""}" onclick="post('${path}')">${label}</button>`;
+      async function createPairing() {
+        const pair = await post("/api/pairing-links?label=Umbrel%20client");
+        const output = document.querySelector("#pairing");
+        output.textContent = pair.pairUrl ?? JSON.stringify(pair, null, 2);
+        output.classList.remove("hidden");
+      }
+      async function refresh() {
+        try {
+          const [status, sessions, links, devices, logs] = await Promise.all([get("/api/status"), get("/api/sessions"), get("/api/pairing-links"), get("/api/connect-devices"), get("/api/logs")]);
+          document.querySelector("#server").innerHTML = `<b class="${status.processState === "running" ? "ok" : "bad"}">${esc(status.processState)}</b><p>Native endpoint: <code>${esc(status.origin)}</code></p>`;
+          document.querySelector("#resources").innerHTML = `<p>${status.cpuCount} CPUs · load ${status.load.map(n => n.toFixed(2)).join(" / ")}</p><p>Server RSS ${(status.memory.used / 1048576).toFixed(0)} MiB</p>`;
+          document.querySelector("#sessions").innerHTML = (sessions ?? []).map(s => `<li><div class="row"><span><b>${esc(s.client?.label ?? s.subject)}</b><br><small>${esc(s.sessionId)} · ${s.connected ? "connected" : "offline"}</small></span>${action("Revoke", `/api/sessions/${encodeURIComponent(s.sessionId)}/revoke`)}</div></li>`).join("") || "<li>No client sessions.</li>";
+          document.querySelector("#links").innerHTML = (links ?? []).map(l => `<li><div class="row"><span><b>${esc(l.label ?? l.subject)}</b><br><small>Expires ${esc(l.expiresAt)}</small></span>${action("Revoke", `/api/pairing-links/${encodeURIComponent(l.id)}/revoke`)}</div></li>`).join("") || "<li>No active pairing links.</li>";
+          const waiting = devices?.waiting ?? []; const trusted = devices?.trusted ?? [];
+          document.querySelector("#devices").innerHTML = [...waiting.map(d => `<li><div class="row"><span><b>Waiting: ${esc(d.verificationCode)}</b></span>${action("Approve", `/api/connect-devices/${encodeURIComponent(d.verificationCode)}/approve`, false)}</div></li>`), ...trusted.map(d => `<li><div class="row"><span><b>Trusted: ${esc(d.verificationCode)}</b></span>${action("Revoke", `/api/connect-devices/${encodeURIComponent(d.verificationCode)}/revoke`)}</div></li>`)].join("") || "<li>No T3 Connect devices.</li>";
+          document.querySelector("#logs").textContent = logs.logs;
+        } catch (error) { document.querySelector("#server").textContent = error.message; }
+      }
+      refresh(); setInterval(refresh, 5000);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code_server_1
+      APP_PORT: 8080
+  server:
+    # Replace this tag with its published digest before App Store submission.
+    image: ghcr.io/iliasgws/t3code:0.1.13-umbrel.1
+    restart: on-failure
+    init: true
+    user: "1000:1000"
+    environment:
+      T3CODE_HOME: /data
+      T3CODE_PORT: "3773"
+      T3_MANAGER_PORT: "8080"
+      T3_PUBLIC_ORIGIN: "http://${DEVICE_DOMAIN_NAME}:3773"
+    volumes:
+      - ${APP_DATA_DIR}/data/t3code:/data
+    ports:
+      - "3773:3773"

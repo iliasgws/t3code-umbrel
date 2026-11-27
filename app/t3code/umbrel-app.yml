@@ -1,0 +1,25 @@
+manifestVersion: 1
+id: t3code
+storage:
+  dataRoot: data
+category: developer
+name: T3 Code
+version: "0.1.13-umbrel.1"
+tagline: Manage a remote coding-agent server
+description: >-
+  T3 Code runs Codex, Claude Code, OpenCode, and other coding agents on your Umbrel.
+
+
+  This app opens a protected server-management console. Pair desktop, mobile, or browser clients with native T3 Code pairing links. Projects, conversations, configuration, and provider credentials stay on your Umbrel.
+releaseNotes: ""
+developer: T3 Tools
+website: https://t3code.com
+repo: https://github.com/pingdotgg/t3code
+support: https://github.com/pingdotgg/t3code/issues
+port: 8173
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: community
+submission: ""

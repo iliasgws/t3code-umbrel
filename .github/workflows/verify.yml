@@ -1,0 +1,26 @@
+name: Verify package
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the package files
+        run: |
+          test -f app/t3code/umbrel-app.yml
+          test -f app/t3code/docker-compose.yml
+          grep -q 'ghcr.io/.*/t3code:0.1.13-umbrel.1' app/t3code/docker-compose.yml
+      - name: Verify the AMD64 base image
+        run: |
+          docker buildx imagetools inspect node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 | tee architectures.txt
+          grep -q "linux/amd64" architectures.txt
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and test the native architecture
+        run: |
+          docker build --load -t t3code-umbrel:smoke .
+          ./test/smoke.sh t3code-umbrel:smoke

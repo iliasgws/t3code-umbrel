@@ -1,0 +1,14 @@
+services:
+  t3code:
+    build:
+      context: ..
+    environment:
+      T3CODE_HOME: /data
+      T3_PUBLIC_ORIGIN: http://localhost:3773
+    ports:
+      - "8173:8080"
+      - "3773:3773"
+    volumes:
+      - t3code-data:/data
+volumes:
+  t3code-data:
