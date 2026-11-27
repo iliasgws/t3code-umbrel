@@ -10,9 +10,9 @@
    ```
 
 5. Confirm that the manifest contains `linux/amd64`.
-6. Replace the image tag in `app/t3code/docker-compose.yml` with the published
-   tag and manifest-list digest.
+6. Replace the image reference in `app/t3code/docker-compose.yml` with the
+   published tag and manifest-list digest.
 7. Run the Umbrel package linter and an Umbrel installation test.
 
-The package intentionally uses the release tag until publication creates the
-manifest-list digest. Do not submit the package with a tag-only image reference.
+Make the GHCR package public before installation. Do not submit the package with
+a tag-only image reference.
