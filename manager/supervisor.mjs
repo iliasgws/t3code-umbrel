@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const dataDir = process.env.T3CODE_HOME ?? "/data";
 const logDir = `${dataDir}/logs`;
@@ -21,9 +21,21 @@ const manager = spawn(process.execPath, ["/opt/manager/server.mjs"], { stdio: "i
 let stopping = false;
 let child;
 
-const start = () => {
+async function serverName() {
+  try {
+    const settings = JSON.parse(await readFile(`${dataDir}/manager.json`, "utf8"));
+    return typeof settings.serverName === "string" && settings.serverName.trim()
+      ? settings.serverName.trim()
+      : "Umbrel OS";
+  } catch {
+    return "Umbrel OS";
+  }
+}
+
+const start = async () => {
+  const name = await serverName();
   child = spawn("node", ["/opt/t3/dist/bin.mjs", "serve", "--host", "0.0.0.0", "--port", "3773"], {
-    env: process.env,
+    env: { ...process.env, T3CODE_ENVIRONMENT_LABEL: name },
     stdio: ["ignore", "pipe", "pipe"],
   });
   writeFile(pidPath, `${child.pid}\n`).catch(() => {});

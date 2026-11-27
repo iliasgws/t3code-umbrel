@@ -21,7 +21,7 @@
   <body>
     <header><div><h1>T3 Code</h1><p>Remote coding-agent server</p></div><button class="danger" onclick="post('/api/restart')">Restart server</button></header>
     <div class="grid">
-      <section><h2>Server</h2><div id="server">Loading…</div></section>
+      <section><h2>Server</h2><div id="server">Loading…</div><form onsubmit="saveServerName(event)"><label for="server-name">Server name</label><div class="actions"><input id="server-name" maxlength="80" required><button>Save</button></div></form><small id="server-name-status"></small></section>
       <section><h2>Resources</h2><div id="resources">Loading…</div></section>
       <section><h2>Connect a client</h2><p>Create a one-time native T3 Code pairing link.</p><button onclick="createPairing()">Create pairing link</button><pre id="pairing" class="hidden"></pre></section>
       <section><h2>Agent accounts</h2><p>Pair a T3 Code client, then use Settings → Providers to install and sign in to Codex, Claude Code, OpenCode, or another upstream-supported agent.</p><p>T3 Code keeps provider configuration and credentials in this server’s persistent data.</p></section>
@@ -35,6 +35,7 @@
     <script>
       const get = (url) => fetch(url, { cache: "no-store" }).then(async r => { const b = await r.json(); if (!r.ok) throw Error(b.error); return b; });
       const post = (url) => fetch(url, { method: "POST" }).then(async r => { const b = await r.json(); if (!r.ok) throw Error(b.error); refresh(); return b; });
+      const put = (url, body) => fetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(async r => { const b = await r.json(); if (!r.ok) throw Error(b.error); return b; });
       const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
       const action = (label, path, danger = true) => `<button class="${danger ? "danger" : ""}" onclick="post('${path}')">${label}</button>`;
       async function createPairing() {
@@ -43,10 +44,20 @@
         output.textContent = pair.pairUrl ?? JSON.stringify(pair, null, 2);
         output.classList.remove("hidden");
       }
+      async function saveServerName(event) {
+        event.preventDefault();
+        const input = document.querySelector("#server-name");
+        const status = document.querySelector("#server-name-status");
+        try {
+          await put("/api/settings/server-name", { serverName: input.value });
+          status.textContent = "Saved. The T3 Code server is restarting.";
+        } catch (error) { status.textContent = error.message; }
+      }
       async function refresh() {
         try {
-          const [status, sessions, links, devices, logs] = await Promise.all([get("/api/status"), get("/api/sessions"), get("/api/pairing-links"), get("/api/connect-devices"), get("/api/logs")]);
+          const [status, settings, sessions, links, devices, logs] = await Promise.all([get("/api/status"), get("/api/settings"), get("/api/sessions"), get("/api/pairing-links"), get("/api/connect-devices"), get("/api/logs")]);
           document.querySelector("#server").innerHTML = `<b class="${status.processState === "running" ? "ok" : "bad"}">${esc(status.processState)}</b><p>Native endpoint: <code>${esc(status.origin)}</code></p>`;
+          const name = document.querySelector("#server-name"); if (document.activeElement !== name) name.value = settings.serverName;
           document.querySelector("#resources").innerHTML = `<p>${status.cpuCount} CPUs · load ${status.load.map(n => n.toFixed(2)).join(" / ")}</p><p>Server RSS ${(status.memory.used / 1048576).toFixed(0)} MiB</p>`;
           document.querySelector("#sessions").innerHTML = (sessions ?? []).map(s => `<li><div class="row"><span><b>${esc(s.client?.label ?? s.subject)}</b><br><small>${esc(s.sessionId)} · ${s.connected ? "connected" : "offline"}</small></span>${action("Revoke", `/api/sessions/${encodeURIComponent(s.sessionId)}/revoke`)}</div></li>`).join("") || "<li>No client sessions.</li>";
           document.querySelector("#links").innerHTML = (links ?? []).map(l => `<li><div class="row"><span><b>${esc(l.label ?? l.subject)}</b><br><small>Expires ${esc(l.expiresAt)}</small></span>${action("Revoke", `/api/pairing-links/${encodeURIComponent(l.id)}/revoke`)}</div></li>`).join("") || "<li>No active pairing links.</li>";

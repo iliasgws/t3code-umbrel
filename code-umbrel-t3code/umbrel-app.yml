@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: T3 Code
-version: "0.1.13-umbrel.1"
+version: "0.1.13-umbrel.2"
 tagline: Manage a remote coding-agent server
 description: >-
   T3 Code runs Codex, Claude Code, OpenCode, and other coding agents on your Umbrel.

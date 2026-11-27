@@ -27,6 +27,10 @@ grep -q 'pairingUrl\|credential' /tmp/t3code-pairing.json
 curl --fail --silent http://127.0.0.1:18173/api/pairing-links >/tmp/t3code-pairing-links.json
 grep -q 'smoke-test' /tmp/t3code-pairing-links.json
 
+curl --fail --silent -X PUT http://127.0.0.1:18173/api/settings/server-name \
+  -H 'content-type: application/json' \
+  --data '{"serverName":"Umbrel OS"}' >/tmp/t3code-settings.json
+
 docker restart "${name}" >/dev/null
 for attempt in $(seq 1 60); do
   if curl --fail --silent http://127.0.0.1:18173/api/pairing-links >/tmp/t3code-pairing-links.json; then
@@ -39,3 +43,5 @@ for attempt in $(seq 1 60); do
   sleep 1
 done
 grep -q 'smoke-test' /tmp/t3code-pairing-links.json
+curl --fail --silent http://127.0.0.1:18173/api/settings >/tmp/t3code-settings.json
+grep -q '"serverName":"Umbrel OS"' /tmp/t3code-settings.json

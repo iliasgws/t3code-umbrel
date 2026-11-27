@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import { promisify } from "node:util";
 
@@ -9,6 +9,7 @@ const port = Number(process.env.T3_MANAGER_PORT ?? "8080");
 const baseDir = process.env.T3CODE_HOME ?? "/data";
 const origin = process.env.T3_PUBLIC_ORIGIN ?? "http://localhost:3773";
 const t3 = "/opt/t3/dist/bin.mjs";
+const settingsPath = `${baseDir}/manager.json`;
 
 const json = (response, status, value) => {
   response.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -64,10 +65,29 @@ async function logs() {
   }
 }
 
+async function settings() {
+  try {
+    const value = JSON.parse(await readFile(settingsPath, "utf8"));
+    return { serverName: typeof value.serverName === "string" && value.serverName.trim() ? value.serverName.trim() : "Umbrel OS" };
+  } catch {
+    return { serverName: "Umbrel OS" };
+  }
+}
+
+async function requestBody(request) {
+  let body = "";
+  for await (const chunk of request) {
+    body += chunk;
+    if (body.length > 8_192) throw new Error("The request body is too large.");
+  }
+  return JSON.parse(body || "{}");
+}
+
 const app = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   try {
     if (request.method === "GET" && url.pathname === "/api/status") return json(response, 200, await status());
+    if (request.method === "GET" && url.pathname === "/api/settings") return json(response, 200, await settings());
     if (request.method === "GET" && url.pathname === "/api/logs") return json(response, 200, { logs: await logs() });
     if (request.method === "GET" && url.pathname === "/api/sessions") return json(response, 200, await command(["auth", "session", "list", "--json"]));
     if (request.method === "GET" && url.pathname === "/api/pairing-links") return json(response, 200, await command(["auth", "pairing", "list", "--json"]));
@@ -76,6 +96,16 @@ const app = createServer(async (request, response) => {
       const pid = Number((await readFile(`${baseDir}/t3.pid`, "utf8")).trim());
       process.kill(pid, "SIGTERM");
       return json(response, 202, { accepted: true });
+    }
+    if (request.method === "PUT" && url.pathname === "/api/settings/server-name") {
+      const { serverName } = await requestBody(request);
+      if (typeof serverName !== "string") return json(response, 400, { error: "The server name must be text." });
+      const name = serverName.trim();
+      if (!name || name.length > 80) return json(response, 400, { error: "Use a server name from 1 to 80 characters." });
+      await writeFile(settingsPath, `${JSON.stringify({ serverName: name }, null, 2)}\n`, "utf8");
+      const pid = Number((await readFile(`${baseDir}/t3.pid`, "utf8")).trim());
+      process.kill(pid, "SIGTERM");
+      return json(response, 202, { serverName: name, restarting: true });
     }
     if (request.method === "POST" && url.pathname === "/api/pairing-links") {
       const label = url.searchParams.get("label") ?? "Umbrel client";
