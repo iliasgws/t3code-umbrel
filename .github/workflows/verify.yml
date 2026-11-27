@@ -14,8 +14,15 @@ jobs:
         run: |
           test -f t3code/umbrel-app.yml
           test -f t3code/docker-compose.yml
-          test -f code-umbrel-t3code/icon.svg
+          test -f t3code/icon.svg
           grep -q 'ghcr.io/.*/t3code:0.1.13-umbrel.2' t3code/docker-compose.yml
+      - name: Check the Umbrel store ID prefix
+        run: |
+          store_id="$(sed -n 's/^id:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' umbrel-app-store.yml | head -1)"
+          app_id="$(sed -n 's/^id:[[:space:]]*//p' t3code/umbrel-app.yml | head -1 | tr -d '"')"
+          echo "store=$store_id app=$app_id"
+          case "$app_id" in "$store_id"*) ;; *) echo "app id must start with store id"; exit 1 ;; esac
+          test "$(dirname t3code/umbrel-app.yml)" = "$app_id"
       - name: Verify the AMD64 base image
         run: |
           docker buildx imagetools inspect node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 | tee architectures.txt

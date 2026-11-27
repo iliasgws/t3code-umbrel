@@ -21,7 +21,7 @@ and authentication flows. The container persists their configuration under
 ## Update T3 Code
 
 1. Change `T3CODE_REF` in `Dockerfile` to a reviewed upstream commit.
-2. Change the app version in `code-umbrel-t3code/umbrel-app.yml`.
+2. Change the app version in `t3code/umbrel-app.yml`.
 3. Run `./scripts/verify-upstream.sh`.
 4. Build and test the AMD64 image through the GitHub Actions workflow.
 
