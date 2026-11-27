@@ -4,7 +4,15 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths:
+      - Dockerfile
+      - manager/**
+      - .github/workflows/publish.yml
   pull_request:
+    paths:
+      - Dockerfile
+      - manager/**
+      - .github/workflows/publish.yml
 
 permissions:
   contents: read
