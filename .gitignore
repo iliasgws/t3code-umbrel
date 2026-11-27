@@ -1,3 +1,3 @@
-app/t3code/data/t3code/*
-!app/t3code/data/t3code/.gitkeep
+t3code/data/t3code/*
+!t3code/data/t3code/.gitkeep
 test/.env

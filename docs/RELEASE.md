@@ -10,7 +10,7 @@
    ```
 
 5. Confirm that the manifest contains `linux/amd64`.
-6. Replace the image reference in `app/t3code/docker-compose.yml` with the
+6. Replace the image reference in `t3code/docker-compose.yml` with the
    published tag and manifest-list digest.
 7. Run the Umbrel package linter and an Umbrel installation test.
 

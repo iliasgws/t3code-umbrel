@@ -13,7 +13,7 @@ and authentication flows. The container persists their configuration under
 
 ## Contents
 
-- `app/t3code`: Umbrel package
+- `t3code`: Umbrel package
 - `manager`: management-console runtime
 - `Dockerfile`: reproducible T3 Code image build
 - `.github/workflows`: AMD64 image publishing and checks
